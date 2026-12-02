@@ -1,7 +1,9 @@
 # Ce que les adjudications révèlent de la demande pour la dette américaine
 
 Projet de Python pour la data science, ENSAE Paris, 2A, 2026-2027.
-Équipe : Allan Pariente, Benjamin, Diego Mallard.
+Équipe : Allan Pariente, Benjamin Re, Diego Mallard.
+
+Dépôt d'origine : [allan-pariente/us-treasury-auction-analysis](https://github.com/allan-pariente/us-treasury-auction-analysis).
 
 ## Le sujet
 
@@ -37,8 +39,8 @@ Ce qui demande du nettoyage : l'API renvoie tout en texte avec des `"null"`, plu
 ## Reproduire nos résultats
 
 ```bash
-git clone <url du dépôt>
-cd <dossier du dépôt>
+git clone https://github.com/monsieurdiego/us-treasury-auction-analysis.git
+cd us-treasury-auction-analysis
 python -m pip install -r requirements.txt
 ```
 
