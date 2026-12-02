@@ -1,13 +1,25 @@
 """
-Indicateurs, tableaux et graphiques.
-Prend les tables 'adjudications' et 'marche'.
+Indicators, tables and charts.
+Takes the 'adjudications' (auctions) and 'marche' (market) tables.
+
+Chart labels are in French by default. Set `analyse.LANGUE = "en"` to get them in English.
 """
 import matplotlib.pyplot as plt
 import pandas as pd
 
+LANGUE = "fr"
+LIBELLES = {
+    "fr": {"recession": "Récession (NBER)", "mediane": "Médiane annuelle", "annee": "Année",
+           "maturite": "maturite", "parts": "% du montant compétitif servi",
+           "acheteurs": ["Primary dealers", "Directs", "Indirects"]},
+    "en": {"recession": "Recession (NBER)", "mediane": "Annual median", "annee": "Year",
+           "maturite": "Maturity (years)", "parts": "% of competitive amount accepted",
+           "acheteurs": ["Primary dealers", "Direct bidders", "Indirect bidders"]},
+}
+
 
 def ajouter_indicateurs(adj):
-    """Ajoute dispersion (pb), parts des enchérisseurs (%), maturité (années) et année."""
+    """Adds dispersion (bp), bidder shares (%), maturity (years) and year."""
     adj = adj.copy()
     adj["dispersion_pb"] = (adj["taux_limite"] - adj["taux_median"]) * 100
     for t in ["dealers", "directs", "indirects"]:
@@ -18,47 +30,49 @@ def ajouter_indicateurs(adj):
 
 
 def joindre_marche(adj, marche):
-    """Ajoute le VIX, la récession et le stress de la VEILLE de chaque adjudication
-    (le VIX du jour réagit déjà au résultat)."""
+    """Adds the VIX, recession flag and stress level of the DAY BEFORE each auction
+    (the same-day VIX already reacts to the auction result)."""
     return pd.merge_asof(adj.sort_values("date"), marche, left_on="date",
                          right_index=True, allow_exact_matches=False)
 
 
 def ecart_a_l_annee(table, col):
-    """Valeur moins la médiane de son année : enlève les tendances de long terme."""
+    """Value minus the median of its year: removes long-term trends."""
     return table[col] - table.groupby("annee")[col].transform("median")
 
 
 def correlation_rangs(x, y):
-    """Corrélation de Spearman = corrélation des rangs (peu sensible aux valeurs extrêmes)."""
+    """Spearman correlation = correlation of ranks (not very sensitive to extreme values)."""
     return x.rank().corr(y.rank())
 
 
 def tableau_par_groupe(table, groupe, colonnes):
+    """Count, mean, median and standard deviation of each column, by group."""
     return table.groupby(groupe, observed=True)[colonnes].agg(["count", "mean", "median", "std"]).round(2)
 
 
 def tableau_disponibilite(table, colonnes):
-    """% d'adjudications où chaque colonne est renseignée, par décennie."""
+    """% of auctions where each column is filled in, by decade."""
     return (table[colonnes].notna().groupby(table["annee"] // 10 * 10).mean() * 100).round()
 
 
 def graphique_evolution(table, col, titre, unite, marche):
-    """Médiane par année, récessions en gris."""
+    """Median by year, recessions shaded in grey."""
+    lib = LIBELLES[LANGUE]
     med = table.groupby("annee")[col].median().dropna()
     dates = pd.to_datetime(med.index.astype(str) + "-07-01")
     fig, ax = plt.subplots(figsize=(10, 4))
     m = marche[dates.min():dates.max()]
     ax.fill_between(m.index, 0, 1, where=m["recession"] == 1, transform=ax.get_xaxis_transform(),
-                    color="grey", alpha=0.3, label="Récession (NBER)")
-    ax.plot(dates, med, marker="o", markersize=3, label="Médiane annuelle")
-    ax.set(title=titre, xlabel="Année", ylabel=unite)
+                    color="grey", alpha=0.3, label=lib["recession"])
+    ax.plot(dates, med, marker="o", markersize=3, label=lib["mediane"])
+    ax.set(title=titre, xlabel=lib["annee"], ylabel=unite)
     ax.legend()
     plt.show()
 
 
 def graphique_par_groupe(table, col, groupe, titre, unite, ordre=None):
-    """Boîtes à moustaches de 'col' par 'groupe' (sans les points extrêmes)."""
+    """Box plots of 'col' by 'groupe' (without the outliers)."""
     if ordre is None:
         ordre = sorted(table[groupe].dropna().unique())
     valeurs = [table.loc[table[groupe] == g, col].dropna() for g in ordre]
@@ -70,9 +84,10 @@ def graphique_par_groupe(table, col, groupe, titre, unite, ordre=None):
 
 
 def graphique_parts(table, par, titre):
-    """Parts moyennes des enchérisseurs, en barres empilées, par année ou par maturité."""
+    """Average bidder shares, as stacked bars, by year or by maturity."""
+    lib = LIBELLES[LANGUE]
     parts = table.groupby(par)[["part_dealers", "part_directs", "part_indirects"]].mean().dropna()
     ax = parts.plot(kind="bar", stacked=True, figsize=(10, 4))
-    ax.set(title=titre, ylabel="% du montant compétitif servi", ylim=(0, 100))
-    ax.legend(["Primary dealers", "Directs", "Indirects"], loc="upper left", bbox_to_anchor=(1, 1))
+    ax.set(title=titre, xlabel=lib.get(par, par), ylabel=lib["parts"], ylim=(0, 100))
+    ax.legend(lib["acheteurs"], loc="upper left", bbox_to_anchor=(1, 1))
     plt.show()

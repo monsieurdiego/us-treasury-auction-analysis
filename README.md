@@ -1,42 +1,54 @@
-# Ce que les adjudications révèlent de la demande pour la dette américaine
+# What US Treasury auctions reveal about demand for American debt
 
-Projet de Python pour la data science, ENSAE Paris, 2A, 2026-2027.
-Équipe : Allan Pariente, Benjamin Re, Diego Mallard.
+*[Version française](README.fr.md)*
 
-Dépôt d'origine : [allan-pariente/us-treasury-auction-analysis](https://github.com/allan-pariente/us-treasury-auction-analysis).
+Data science project in Python, ENSAE Paris (2nd year), 2026-2027.
+Team: Allan Pariente, Benjamin Re, Diego Mallard.
 
-## Le sujet
+Original repository: [allan-pariente/us-treasury-auction-analysis](https://github.com/allan-pariente/us-treasury-auction-analysis).
 
-L'État américain emprunte en vendant ses titres de dette aux enchères : ce sont les adjudications. Pour chacune, le Trésor annonce un montant, les investisseurs proposent des taux, et l'État retient les offres les moins chères jusqu'à atteindre le montant voulu. Le Trésor publie le résultat de chaque adjudication depuis 1979.
+> The original report (`rapport.ipynb`) is in French; an English translation is available in [`rapport_en.ipynb`](rapport_en.ipynb). Code docstrings and comments are in English, while function and variable names stay in French (a glossary is given at the top of `rapport_en.ipynb`).
 
-Nous utilisons ces résultats pour mesurer la qualité de la demande pour la dette américaine et voir ce qui la fait varier.
+## The topic
 
-## Question de recherche
+The US government borrows by selling its debt securities at auction. For each auction, the Treasury announces an amount, investors submit bids (an amount and a yield), and the Treasury accepts the cheapest bids until the amount is reached. The Treasury has published the results of every auction since 1979.
 
-> Que nous apprennent les adjudications du Trésor sur la demande pour la dette américaine, et cette demande se dégrade-t-elle en période de stress sur les marchés ?
+We use these results to measure the quality of demand for US debt and what makes it vary.
 
-1. Comment mesurer la qualité d'une adjudication avec les données publiques ?
-2. Qui achète la dette américaine, et comment cela a-t-il évolué ?
-3. Les adjudications se passent-elles moins bien quand les marchés sont inquiets (VIX élevé) ou en récession ?
+## Research question
 
-Nous mesurons la qualité d'une adjudication avec trois indicateurs simples :
-- le taux de couverture (*bid-to-cover*) : montant demandé / montant servi. Plus il est élevé, plus il y avait de demande ;
-- la dispersion des offres : taux limite - taux médian, en points de base. Des offres serrées signalent une demande solide ;
-- la part des enchérisseurs indirects, qui regroupent notamment les banques centrales étrangères.
+> What do Treasury auctions tell us about demand for US debt, and does this demand weaken when markets are under stress?
 
-## Données
+1. How can the quality of an auction be measured with public data only?
+2. Who buys US debt, and how has this changed?
+3. Do auctions go worse when markets are anxious (high VIX) or during recessions?
 
-| Source | Contenu | Accès |
+We measure the quality of an auction with three simple indicators:
+- the **bid-to-cover ratio**: amount tendered / amount accepted. The higher it is, the stronger the demand;
+- the **dispersion of bids**: high yield minus median yield, in basis points. Tight bids signal solid demand;
+- the **share of indirect bidders**, which notably include foreign central banks.
+
+## Key results
+
+- **Dispersion is a good indicator of auction quality.** It moves opposite to the bid-to-cover ratio (Spearman rank correlation of −0.36 overall and −0.62 within a given year). The lowest accepted yield, by contrast, is unusable: it depends on a single isolated bid.
+- **Buyers have changed dramatically.** Since 2008, the share of primary dealers has fallen from about 70% to 11%, while indirect bidders rose from 29% to 65%. The bid-to-cover ratio stayed stable even though the amounts sold were multiplied by more than 6 between 2007 and 2025.
+- **Under stress, bids are slightly more dispersed but demand holds.** Median dispersion rises from 4.0 bp (low VIX) to 5.1 bp (high VIX), a small effect within a given year, while the bid-to-cover ratio barely moves: US debt keeps its safe-haven role. The latest dispersion peak (2022-2023) reflects uncertainty about Fed policy rather than a recession.
+
+These are descriptive results: we estimate no causal effect.
+
+## Data
+
+| Source | Content | Access |
 |---|---|---|
-| [Fiscal Data](https://fiscaldata.treasury.gov/datasets/treasury-securities-auctions-data/) (Trésor US) | ~11 000 adjudications depuis 1979, ~120 colonnes | API (JSON) |
-| [CBOE](https://www.cboe.com/tradable_products/vix/vix_historical_data/) | Indice VIX quotidien depuis 1990 | CSV |
-| [NBER](https://www.nber.org/research/data/us-business-cycle-expansions-and-contractions) | Dates des récessions américaines | Scraping |
+| [Fiscal Data](https://fiscaldata.treasury.gov/datasets/treasury-securities-auctions-data/) (US Treasury) | 11,154 auctions since 1979, 114 columns | API (JSON, paginated) |
+| [CBOE](https://www.cboe.com/tradable_products/vix/vix_historical_data/) | Daily VIX index since 1990 | CSV |
+| [NBER](https://www.nber.org/research/data/us-business-cycle-expansions-and-contractions) | US recession dates | Web scraping |
 
-Tout est public et téléchargé par le code : aucun fichier à télécharger à la main. Les fichiers bruts sont enregistrés dans `data/raw/` (non versionné), ce qui permet de relancer le projet sans retélécharger.
+Everything is public and downloaded by the code: no file needs to be downloaded by hand. Raw API pages are cached in `data/raw/`, so the project can be rerun without downloading again.
 
-Ce qui demande du nettoyage : l'API renvoie tout en texte avec des `"null"`, plusieurs types de titres ne sont pas comparables entre eux, certaines colonnes n'existent que depuis 2000 ou 2009, et les adjudications de 1979 à 1983 ont des valeurs incohérentes. Nos choix sont documentés dans `docs/journal_decisions.md`.
+What required cleaning: the API returns everything as text with `"null"` values, several security types are not comparable with each other (bills, TIPS, floating-rate notes), some columns only exist from 2000 or 2008 onwards, and a few early-1980s auctions have inconsistent yields. After cleaning, 2,356 nominal note and bond auctions remain. Our choices are documented in `docs/journal_decisions.md`.
 
-## Reproduire nos résultats
+## Reproduce our results
 
 ```bash
 git clone https://github.com/monsieurdiego/us-treasury-auction-analysis.git
@@ -44,20 +56,22 @@ cd us-treasury-auction-analysis
 python -m pip install -r requirements.txt
 ```
 
-Puis ouvrir `rapport.ipynb` et exécuter toutes les cellules ("Run All").
+Then open `rapport_en.ipynb` (English) or `rapport.ipynb` (French original) and run all cells ("Run All").
 
-## Organisation du dépôt
+## Repository structure
 
 ```
-├── rapport.ipynb               # LE rendu : s'exécute de bout en bout
-├── README.md
+├── rapport.ipynb               # THE deliverable (French): runs end to end
+├── rapport_en.ipynb            # English translation of the report
+├── README.md                   # this file (English)
+├── README.fr.md                # French version
 ├── requirements.txt
 ├── src/
-│   ├── donnees_adjudications.py   # collecte et nettoyage des adjudications
-│   ├── donnees_marche.py          # VIX et récessions
-│   └── analyse.py                 # indicateurs et graphiques
-├── notebooks/                  # brouillons de travail, un par personne
+│   ├── donnees_adjudications.py   # auction data: API collection and cleaning
+│   ├── donnees_marche.py          # VIX and recessions
+│   └── analyse.py                 # indicators and charts
+├── notebooks/                  # working drafts, one per person
 └── docs/
-    ├── organisation.md         # qui fait quoi, calendrier, règles Git
-    └── journal_decisions.md    # nos choix de nettoyage et leurs raisons
+    ├── organisation.md         # who does what, schedule, Git rules
+    └── journal_decisions.md    # our cleaning choices and their reasons
 ```

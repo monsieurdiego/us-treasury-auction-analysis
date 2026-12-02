@@ -52,6 +52,7 @@ Puis ouvrir `rapport.ipynb` et exécuter toutes les cellules ("Run All").
 
 ```
 ├── rapport.ipynb               # LE rendu : s'exécute de bout en bout
+├── rapport_en.ipynb            # traduction anglaise du rapport
 ├── README.md                   # version anglaise
 ├── README.fr.md                # ce fichier (français)
 ├── requirements.txt
